@@ -15,8 +15,27 @@ function isTwitterUrl(url) {
   return url && url.startsWith("https://x.com/");
 }
 
+let badgeWork = Promise.resolve();
+function updateQueueBadges(tabId) {
+  badgeWork = badgeWork.then(async () => {
+    const saved = await browser.storage.local.get("account_request_queues");
+    const tabs = tabId === undefined ? await browser.tabs.query({}) : [await browser.tabs.get(tabId)];
+    await Promise.all(tabs.map(async (tab) => {
+      const scope = `${tab.incognito ? "private" : "normal"}:${tab.cookieStoreId || "default"}`;
+      const count = isTwitterUrl(tab.url) ? saved.account_request_queues?.[scope]?.pending?.length || 0 : 0;
+      await browser.action.setBadgeText({ tabId: tab.id, text: count ? String(count) : "" });
+    }));
+  }).catch((error) => console.error("Queue badge update failed:", error));
+  return badgeWork;
+}
+
+browser.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.account_request_queues) updateQueueBadges();
+});
+
 // Update icon for a given tab
 function updateState(tabId, url) {
+  updateQueueBadges(tabId);
   // Also notify content script to check enabled state and clean up if needed
   if (isTwitterUrl(url)) {
     browser.tabs.sendMessage(tabId, { type: "checkExtensionEnabled" }).catch(() => {});
