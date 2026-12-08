@@ -229,13 +229,20 @@ browser.runtime.onMessage.addListener((request, sender, sendResponse) => {
         };
 
         const rawEntries = await cacheManager.getAllEntries({ pruneExpired: true });
-        const entries = rawEntries.map((e) => ({
-          username: e.username,
-          name: e.account?.data?.user_result_by_screen_name?.result?.core?.name,
-          cachedAt: e.cachedAt,
-          location: extractLocationText(e.account),
-          avatarUrl: extractAvatarUrl(e.account),
-        }));
+        const entries = rawEntries.map((e) => {
+          const profile = e.account?.data?.user_result_by_screen_name?.result;
+          return {
+            username: e.username,
+            name: profile?.core?.name,
+            createdAt: profile?.core?.created_at,
+            source: profile?.about_profile?.source,
+            usernameChanges: profile?.about_profile?.username_changes?.count,
+            lastUsernameChange: profile?.about_profile?.username_changes?.last_changed_at_msec,
+            cachedAt: e.cachedAt,
+            location: extractLocationText(e.account),
+            avatarUrl: extractAvatarUrl(e.account),
+          };
+        });
 
         sendResponse({ entries });
       } catch (e) {
@@ -842,6 +849,10 @@ async function addLocationToUsername(usernameElement, screenName) {
             shield.textContent = "🛡️";
             row.appendChild(shield);
           }
+        }
+
+        if (Number.isFinite(cached.cachedAt)) {
+          appendDetail("🕒", `Location checked: ${new Date(cached.cachedAt).toLocaleDateString()}`);
         }
 
         if (account.verification_info?.reason?.verified_since_msec) {

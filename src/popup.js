@@ -138,6 +138,41 @@ function initializeProfilesPagination() {
   });
 }
 
+function appendProfileDetails(container, entry) {
+  const details = document.createElement("details");
+  details.className = "profile-details";
+  const summary = document.createElement("summary");
+  summary.textContent = "Account details";
+  details.appendChild(summary);
+
+  const joined = new Date(entry.createdAt || NaN);
+  const lastChange = new Date(Number(entry.lastUsernameChange));
+  const rows = [
+    ["Location checked", Number.isFinite(entry.cachedAt) ? new Date(entry.cachedAt).toLocaleDateString() : null],
+    ["Joined", Number.isFinite(joined.getTime()) ? joined.toLocaleDateString() : null],
+    ["Connected via", typeof entry.source === "string" ? entry.source.trim() : null],
+    ["Username changes", entry.usernameChanges],
+    ["Last username change", lastChange.getTime() > 0 ? lastChange.toLocaleDateString() : null],
+  ];
+
+  const fields = document.createElement("dl");
+  for (const [label, value] of rows) {
+    if (value == null || value === "") continue;
+    const line = document.createElement("div");
+    const term = document.createElement("dt");
+    term.textContent = label;
+    const description = document.createElement("dd");
+    description.textContent = value;
+    line.append(term, description);
+    fields.appendChild(line);
+  }
+
+  if (fields.childElementCount > 0) {
+    details.appendChild(fields);
+    container.appendChild(details);
+  }
+}
+
 function renderProfilesPage() {
   const start = profilesPage * PROFILES_PAGE_SIZE;
   const end = Math.min(start + PROFILES_PAGE_SIZE, filteredCacheEntries.length);
@@ -326,7 +361,11 @@ function renderProfiles(entries, { isFiltered = false } = {}) {
       row.appendChild(deleteBtn);
     }
 
-    fragment.appendChild(row);
+    const profile = document.createElement("div");
+    profile.className = "profile";
+    profile.appendChild(row);
+    appendProfileDetails(profile, entry);
+    fragment.appendChild(profile);
   }
 
   profilesListEl.textContent = "";
