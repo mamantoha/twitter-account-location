@@ -231,6 +231,7 @@ browser.runtime.onMessage.addListener((request, sender, sendResponse) => {
         const rawEntries = await cacheManager.getAllEntries({ pruneExpired: true });
         const entries = rawEntries.map((e) => ({
           username: e.username,
+          name: e.account?.data?.user_result_by_screen_name?.result?.core?.name,
           cachedAt: e.cachedAt,
           location: extractLocationText(e.account),
           avatarUrl: extractAvatarUrl(e.account),

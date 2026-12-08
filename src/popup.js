@@ -116,8 +116,9 @@ function applyProfilesFilter() {
   const query = (profilesSearchEl?.value || "").trim().toLowerCase();
   filteredCacheEntries = !query ? allCacheEntries : allCacheEntries.filter((e) => {
     const username = String(e.username || "").toLowerCase();
+    const name = String(e.name || "").toLowerCase();
     const location = String(e.location || "").toLowerCase();
-    return username.includes(query) || location.includes(query);
+    return username.includes(query) || name.includes(query) || location.includes(query);
   });
 
   profilesPage = 0;
@@ -289,6 +290,14 @@ function renderProfiles(entries, { isFiltered = false } = {}) {
     sub.className = "sub";
     sub.textContent = locationText;
 
+    if (entry.name) {
+      const name = document.createElement("div");
+      name.className = "handle";
+      name.textContent = entry.name;
+      name.title = entry.name;
+      left.appendChild(name);
+      handle.className = "sub";
+    }
     left.appendChild(handle);
     left.appendChild(sub);
     row.appendChild(left);
